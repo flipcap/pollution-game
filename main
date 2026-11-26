@@ -1,0 +1,140 @@
+import discord
+import random
+from discord.ext import commands
+
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(command_prefix="]", intents=intents)
+
+emojis = ["🟦", "⬛", "🟩", "🥤"]
+size = 10
+player_pos = [size // 2, size // 2]
+
+questions_to_chose = [
+    "whats the biggest cause of pollution$fossil fuels$electricity",
+    "which gas contributes most to global warming$carbon dioxide$oxygen",
+    "what is the main cause of deforestation$agriculture$recycling",
+    "which energy source is renewable$solar power$coal",
+    "what causes ocean acidification$carbon dioxide$oxygen",
+    "which animal is endangered$panda$chicken",
+    "what is the main source of plastic pollution$plastic waste$wood",
+    "which gas do trees absorb$carbon dioxide$nitrogen",
+    "what is melting polar ice caused by$global warming$earthquakes",
+    "which transport produces less pollution$cycling$driving",
+    "what is biodiversity$variety of living things$amount of rainfall",
+    "which material takes a long time to decompose$plastic$paper",
+    "what is solar energy made from$sunlight$wind",
+    "what causes acid rain$air pollution$snow",
+    "which habitat is being destroyed by deforestation$rainforests$deserts",
+    "what helps reduce waste$recycling$littering",
+    "which animal is affected by melting Arctic ice$polar bear$lion",
+    "what is compost made from$organic waste$metal",
+    "which energy source produces electricity using wind$wind turbines$coal power",
+    "what is the greenhouse effect$heat trapped in the atmosphere$heat escaping into space"
+]
+
+question = random.choice(questions_to_chose).split("$")
+answers_order = random.sample(question[1:], 2)
+
+
+def reset():
+    global question, answers_order, player_pos
+
+    question = random.choice(questions_to_chose).split("$")
+    answers_order = random.sample(question[1:], 2)
+    player_pos = [size // 2, size // 2]
+
+
+def draw():
+    screen = f"{question[0]}\n"
+    screen += f"🟩 Green: {answers_order[0]}\n"
+    screen += f"⬛ Black: {answers_order[1]}\n\n"
+
+    for y in range(1, size + 1):
+        line = ""
+
+        for x in range(1, size + 1):
+            if x == player_pos[0] and y == player_pos[1]:
+                line += emojis[3]
+
+            elif y == 10 and x > size // 2:
+                line += emojis[1]
+
+            elif y == 10 and x <= size // 2:
+                line += emojis[2]
+
+            else:
+                line += emojis[0]
+
+        screen += line + "\n"
+
+    return screen
+
+
+def player(key):
+    if key == "a":
+        player_pos[0] -= 1
+
+    elif key == "d":
+        player_pos[0] += 1
+
+    player_pos[1] += 1
+
+
+def lose_check():
+    if player_pos[1] == 10:
+
+        if (player_pos[0] <= size // 2 and answers_order[0] == question[1]) or (player_pos[0] > size // 2 and answers_order[1] == question[1]):
+            reset()
+            return "correct"
+
+        else:
+            return "wrong"
+
+    return False
+
+
+@bot.event
+async def on_ready():
+    print("Logged in as {}".format(bot.user))
+
+
+@bot.command()
+async def game(ctx):
+    reset()
+    await ctx.send(draw())
+
+
+@bot.command()
+async def a(ctx):
+    player("a")
+    result = lose_check()
+
+    if result == "wrong":
+        await ctx.send("Wrong! Game over. Use #game to restart.")
+        return
+
+    elif result == "correct":
+        await ctx.send("Correct! Next question:\n" + draw())
+        return
+
+    await ctx.send(draw())
+
+
+@bot.command()
+async def d(ctx):
+    player("d")
+    result = lose_check()
+
+    if result == "wrong":
+        await ctx.send("Wrong! Game over. Use #game to restart.")
+        return
+
+    elif result == "correct":
+        await ctx.send("Correct! Next question:\n" + draw())
+        return
+
+    await ctx.send(draw())
+
+bot.run("tocken")
